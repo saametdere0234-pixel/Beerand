@@ -11,14 +11,22 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-      - name: Zip'i ac
+      - name: APK derle
         run: |
-          ls -la
-          zip=$(for z in *.zip; do echo "$(git log -1 --format=%ct -- "$z") $z"; done | sort -n | tail -1 | cut -d' ' -f2-)
-          unzip -q "$zip"
-      - run: chmod +x gradlew && ./gradlew assembleDebug
-        working-directory: Beerand
+          z=$(git ls-files | grep -i '\.zip$' | while read -r f; do echo "$(git log -1 --format=%ct -- "$f") $f"; done | sort -n | tail -1 | cut -d' ' -f2-)
+          if [ -n "$z" ]; then
+            unzip -q -o "$z" -d work || { echo "::error::Zip acilamadi: $z ($(stat -c %s "$z") bayt)"; exit 1; }
+          fi
+          p=$(find . -name settings.gradle -not -path './.git/*' | head -1)
+          if [ -z "$p" ]; then
+            echo "::error::Proje bulunamadi. Depodaki dosyalar: $(git ls-files | tr '\n' ' ')"
+            exit 1
+          fi
+          cd "$(dirname "$p")"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk "$GITHUB_WORKSPACE/Beerand.apk"
       - uses: actions/upload-artifact@v6
         with:
           name: Beerand-apk
-          path: Beerand/app/build/outputs/apk/debug/app-debug.apk
+          path: Beerand.apk
