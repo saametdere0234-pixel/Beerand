@@ -4,15 +4,21 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 17
-      - run: unzip -q Beerand.zip
+      - name: Zip'i ac
+        run: |
+          ls -la
+          zip=$(for z in *.zip; do echo "$(git log -1 --format=%ct -- "$z") $z"; done | sort -n | tail -1 | cut -d' ' -f2-)
+          unzip -q "$zip"
       - run: chmod +x gradlew && ./gradlew assembleDebug
         working-directory: Beerand
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: Beerand-apk
           path: Beerand/app/build/outputs/apk/debug/app-debug.apk
